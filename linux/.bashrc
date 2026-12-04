@@ -1,4 +1,4 @@
-
+# ~/.bashrc: executed by bash(1) for non-login shells.
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
 
@@ -65,6 +65,11 @@ fi
 #     fi
 # }
 source /etc/bash_completion.d/git-prompt
+# some git installs lack /usr/lib/git-core/git-sh-prompt, so __git_ps1 may be
+# undefined; fall back to the canonical copy
+if ! declare -F __git_ps1 >/dev/null && [ -f "$HOME/.git-prompt.sh" ]; then
+    source "$HOME/.git-prompt.sh"
+fi
 
 export GIT_PS1_SHOWCOLORHINTS=0
 ## - end git + mention variable in PS1 : __git_ps1
@@ -183,4 +188,6 @@ fi
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-. "$HOME/.local/bin/env"
+# . "$HOME/.local/bin/env"
+export PATH="$HOME/.local/bin:$PATH"
+export EDITOR=nvim

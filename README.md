@@ -45,18 +45,66 @@ $env:GITHUB_TOKEN = 'ghp_yourtoken'   # PAT with Contents: read+write on this re
 `export.ps1` reads your live VS Code settings/keybindings/extensions and commits + pushes them
 back here. Next nightly restore picks them up automatically.
 
-## Linux dotfiles (`.bashrc`, `.tmux.conf`)
+## Linux VM (dotfiles, herdr, agent skills, SSH)
 
-On a fresh Linux box:
+Everything for the Linux box lives in `linux/`, separate from the Windows scripts above.
+Clone once, then run the pieces you need:
 
 ```bash
 git clone https://github.com/MariusDinita/dev-environment-vdi
+```
+
+### 1. Dotfiles + tmux plugins
+
+```bash
 bash dev-environment-vdi/linux/restore.sh
 ```
 
-`linux/restore.sh` backs up any existing `.bashrc`/`.tmux.conf` first, copies the repo's versions
-into `~`, then installs the tmux plugins (TPM, tmux-resurrect, tmux-continuum) declared in your
-`.tmux.conf`. Needs git + internet for the plugin step; install tmux itself on the box first.
+Backs up any existing `.bashrc`/`.tmux.conf`, copies the repo's versions into `~` (the `.bashrc`
+carries nvm, the git-prompt fallback, `EDITOR=nvim`), then installs the tmux plugins
+(TPM, tmux-resurrect, tmux-continuum). Install tmux itself on the box first; the plugin step
+needs git + internet.
+
+### 2. Herdr (config + plugins)
+
+Needs herdr installed on the box (herdr.dev), then:
+
+```bash
+bash dev-environment-vdi/linux/setup-herdr.sh
+```
+
+Copies `linux/herdr/config.toml` into `~/.config/herdr/config.toml` (with a timestamped backup),
+installs the two GitHub plugins the keybinds rely on (`smarzban/herdr-file-viewer`,
+`plannotator/herdr-annotate`), runs `herdr config check`, and reloads a running server.
+
+### 3. Agent skills (claude-code + github-copilot)
+
+Needs Node.js 22.20+ on PATH (nvm is fine, the `.bashrc` loads it):
+
+```bash
+bash dev-environment-vdi/linux/setup-skills.sh
+```
+
+Installs the skill sets globally via the skills CLI: `mattpocock/skills` (the full set),
+`poteto/noodle` (unslop), plus the two herdr skills. They land in `~/.agents/skills/` with
+symlinks into `~/.claude/skills/`. Update later with `npx -y skills@latest update`.
+
+### 4. SSH key
+
+```bash
+bash dev-environment-vdi/linux/ssh-setup.sh                 # generate a new ed25519 pair if none exists
+bash dev-environment-vdi/linux/ssh-setup.sh --import FILE   # or import a private key you already have
+cat some/key | bash dev-environment-vdi/linux/ssh-setup.sh --import -
+```
+
+Prints the public key for you to add to GitHub/Bitbucket. Never overwrites an existing key
+(`--force` to replace). Private keys stay on the box and in your clipboard, never in this repo.
+
+### Terminal niceties (the herdr file viewer likes these)
+
+`git-delta` and `bat` are in the distro repos; `glow` from the charmbracelet releases
+(e.g. `sudo dpkg -i glow_*.deb` on amd64). If your `bat` is `batcat` only, a
+`sudo ln -sf /usr/bin/batcat /usr/local/bin/bat` fixes the name.
 
 > This repo is public so the Windows one-liner stays passwordless. Keep it that way, and don't
 > commit secrets or tokens into any file here.
@@ -71,6 +119,11 @@ into `~`, then installs the tmux plugins (TPM, tmux-resurrect, tmux-continuum) d
 - `keybindings.json` — VS Code keybindings.
 - `extensions.txt` — one extension id per line.
 - `linux/.bashrc`, `linux/.tmux.conf` — Linux dotfiles, restored by `linux/restore.sh`.
+- `linux/restore.sh` — Linux dotfiles + tmux plugin restore.
+- `linux/herdr/config.toml` — herdr config (theme, keybinds for the two plugins), no secrets.
+- `linux/setup-herdr.sh` — restores the herdr config and installs its two plugins.
+- `linux/setup-skills.sh` — installs the agent skill sets for claude-code + github-copilot.
+- `linux/ssh-setup.sh` — Linux SSH key pair setup (generate or import), prints the public key.
 
 ## Notes
 
